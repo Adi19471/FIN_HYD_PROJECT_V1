@@ -54,7 +54,8 @@ public class SecurityConfig {
         String[] origins = allowedOrigins.split(",");
 
         for (String origin : origins) {
-            config.addAllowedOrigin(origin.trim());
+            // Patterns allow e.g. http://192.168.* (any PC on the office network).
+            config.addAllowedOriginPattern(origin.trim());
         }
 
         config.addAllowedHeader("*");

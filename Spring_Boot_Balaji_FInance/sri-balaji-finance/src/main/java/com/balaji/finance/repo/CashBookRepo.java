@@ -553,8 +553,11 @@ public interface CashBookRepo extends JpaRepository<CashBook, Long> {
 	@Query("""
 			FROM CashBook c
 			WHERE c.businessMember.businessMemberId =:businessMemberId
-			AND c.accountMasterCode NOT IN ('MF LOAN','MF DOC CHARGES','DF LOAN','DF INTEREST','DF DOC CHARGES')
+			AND c.accountMasterCode NOT IN ('MF LOAN','MF DOC CHARGES','DF LOAN','DF INTEREST','DF DOC CHARGES',
+			                                'MF LATE FEE','DF LATE FEE')
 			""")
+	// Instalment collections only: late fees are extra income, not EMI payments,
+	// so a loan edit (rebuildLoan) must not spread them over the EMIs.
 	List<CashBook> findCollectionsOnAccount(String businessMemberId);
 
 	@Query("""

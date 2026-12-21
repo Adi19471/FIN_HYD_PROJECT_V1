@@ -9,7 +9,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "user_permissions")
+@Table(name = "user_permissions", catalog = "central")
 public class UserPermission {
 
 	@Id

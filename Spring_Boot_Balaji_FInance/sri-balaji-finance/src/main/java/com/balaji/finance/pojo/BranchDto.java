@@ -9,6 +9,7 @@ public class BranchDto {
 	private String location;
 	private boolean active;
 	private Integer sortOrder;
+	private String databaseName;
 
 	public BranchDto() {
 	}
@@ -20,6 +21,7 @@ public class BranchDto {
 		dto.setLocation(branch.getLocation());
 		dto.setActive(branch.isActive());
 		dto.setSortOrder(branch.getSortOrder());
+		dto.setDatabaseName(branch.getDatabaseName());
 		return dto;
 	}
 
@@ -61,5 +63,13 @@ public class BranchDto {
 
 	public void setSortOrder(Integer sortOrder) {
 		this.sortOrder = sortOrder;
+	}
+
+	public String getDatabaseName() {
+		return databaseName;
+	}
+
+	public void setDatabaseName(String databaseName) {
+		this.databaseName = databaseName;
 	}
 }

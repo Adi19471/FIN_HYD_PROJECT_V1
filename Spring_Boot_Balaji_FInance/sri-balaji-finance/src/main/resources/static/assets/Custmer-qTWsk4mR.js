@@ -1,0 +1,1 @@
+import{j as o}from"./vendor-1YKXkKyF.js";import{P as r}from"./PersonalInfoManager-Bu9RJDRH.js";import"./index-DOVg28u_.js";import"./personalInfoCache-BxiEZR1K.js";import"./popover-B1pHwUio.js";import"./ProfilePhoto-jdO0Ealr.js";const i=()=>o.jsx(r,{personType:"CUSTOMER"});export{i as default};

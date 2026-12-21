@@ -16,7 +16,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "REFRESH_TOKEN", indexes = @Index(name = "idx_rt_user", columnList = "user_id"))
+@Table(name = "REFRESH_TOKEN", catalog = "central", indexes = @Index(name = "idx_rt_user", columnList = "user_id"))
 public class RefreshToken {
 
 	@Id

@@ -12,7 +12,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
 @Entity
-@Table(name = "users", uniqueConstraints = { @UniqueConstraint(columnNames = "name") })
+@Table(name = "users", catalog = "central", uniqueConstraints = { @UniqueConstraint(columnNames = "name") })
 public class Users {
 
 	@Id
@@ -32,7 +32,7 @@ public class Users {
 	// The branches this user may work in (Branch.code), one at a time. With
 	// more than one, the user picks a branch after signing in.
 	@ElementCollection(fetch = FetchType.EAGER)
-	@CollectionTable(name = "user_branch", joinColumns = @JoinColumn(name = "user_id"))
+	@CollectionTable(name = "user_branch", catalog = "central", joinColumns = @JoinColumn(name = "user_id"))
 	@Column(name = "branch_code", length = 30)
 	private Set<String> branchCodes = new LinkedHashSet<>();
 

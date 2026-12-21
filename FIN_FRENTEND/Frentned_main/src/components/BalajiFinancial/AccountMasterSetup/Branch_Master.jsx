@@ -17,7 +17,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { ApartmentRounded, PlaceRounded, TagRounded } from "@mui/icons-material";
+import { ApartmentRounded, PlaceRounded, StorageRounded, TagRounded } from "@mui/icons-material";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { API_BASE } from "lib/config";
@@ -30,7 +30,26 @@ const EditIcon = actionIcons.edit;
 const SaveIcon = actionIcons.save;
 const SearchIcon = actionIcons.search;
 
-const emptyForm = { code: "", name: "", location: "", sortOrder: "", active: true, isNew: true };
+const emptyForm = {
+  code: "",
+  name: "",
+  location: "",
+  sortOrder: "",
+  active: true,
+  isNew: true,
+  databaseName: "",
+  originalDatabase: "",
+};
+
+// Same rule the server applies to database names: "Yellareddyguda-01" ->
+// "yellareddyguda_01" (a '-' is not safe in a MySQL / TiDB database name).
+const toDbName = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 64);
 
 // Same rule the server applies: capitals, digits and _ (e.g. KUKATPALLY).
 const toCode = (value) =>
@@ -58,6 +77,7 @@ const Branch_Master = () => {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [codeTouched, setCodeTouched] = useState(false);
+  const [dbTouched, setDbTouched] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -86,6 +106,7 @@ const Branch_Master = () => {
   const openNew = () => {
     setForm({ ...emptyForm, sortOrder: rows.length });
     setCodeTouched(false);
+    setDbTouched(false);
     setOpen(true);
   };
 
@@ -97,8 +118,11 @@ const Branch_Master = () => {
       sortOrder: row.sortOrder ?? "",
       active: Boolean(row.active),
       isNew: false,
+      databaseName: row.databaseName || "",
+      originalDatabase: row.databaseName || "",
     });
     setCodeTouched(true);
+    setDbTouched(true);
     setOpen(true);
   };
 
@@ -123,7 +147,27 @@ const Branch_Master = () => {
       location: form.location.trim(),
       sortOrder: form.sortOrder === "" ? null : Number(form.sortOrder),
       active: form.active,
+      databaseName: toDbName(form.databaseName || form.name),
     };
+
+    if (!payload.databaseName) {
+      toast.warning("Enter a database name (letters, digits or _)");
+      return;
+    }
+    // Renaming moves every table of the branch into the new database.
+    if (
+      !form.isNew &&
+      form.originalDatabase &&
+      payload.databaseName !== form.originalDatabase &&
+      !window.confirm(
+        `Rename this branch's database from "${form.originalDatabase}" to "${payload.databaseName}"?
+
+` +
+          "All its tables and data are moved to the new name. Take a backup first."
+      )
+    ) {
+      return;
+    }
 
     setSaving(true);
     try {
@@ -173,6 +217,7 @@ const Branch_Master = () => {
       ),
     },
     { field: "location", headerName: "Location", flex: 1, minWidth: 180 },
+    { field: "databaseName", headerName: "Database", flex: 1, minWidth: 180 },
     { field: "sortOrder", headerName: "Order", width: 90, align: "right", headerAlign: "right" },
     {
       field: "active",
@@ -251,7 +296,12 @@ const Branch_Master = () => {
                 value={form.name}
                 onChange={(e) => {
                   const name = e.target.value;
-                  setForm((prev) => ({ ...prev, name, code: prev.isNew && !codeTouched ? toCode(name) : prev.code }));
+                  setForm((prev) => ({
+                    ...prev,
+                    name,
+                    code: prev.isNew && !codeTouched ? toCode(name) : prev.code,
+                    databaseName: prev.isNew && !dbTouched ? toDbName(name) : prev.databaseName,
+                  }));
                 }}
                 placeholder="e.g. Kukatpally"
                 InputProps={{
@@ -304,6 +354,35 @@ const Branch_Master = () => {
                   startAdornment: (
                     <InputAdornment position="start">
                       <PlaceRounded color="primary" />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Grid>
+            {/* The database that holds only this branch's data. Made from
+                the name; can be typed, and renamed later (tables are moved). */}
+            <Grid size={12}>
+              <TextField
+                fullWidth
+                label="Database name"
+                value={form.databaseName}
+                onChange={(e) => {
+                  setDbTouched(true);
+                  setForm((prev) => ({ ...prev, databaseName: e.target.value }));
+                }}
+                onBlur={() => setForm((prev) => ({ ...prev, databaseName: toDbName(prev.databaseName) }))}
+                placeholder="e.g. yellareddyguda_01"
+                helperText={
+                  form.isNew
+                    ? "Created automatically for this branch (letters, digits, _)"
+                    : form.databaseName && toDbName(form.databaseName) !== form.originalDatabase
+                      ? `Will be renamed from ${form.originalDatabase} - its tables move to the new name`
+                      : "This branch's own database. Change it to rename the database."
+                }
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <StorageRounded color="primary" />
                     </InputAdornment>
                   ),
                 }}

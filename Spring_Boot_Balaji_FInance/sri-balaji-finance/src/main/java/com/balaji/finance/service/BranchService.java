@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import com.balaji.finance.config.tenant.BranchDatabases;
 import com.balaji.finance.entity.Branch;
 import com.balaji.finance.entity.Users;
 import com.balaji.finance.exception.ApiException;
@@ -30,6 +31,9 @@ public class BranchService {
 
 	@Autowired
 	private BranchRepo branchRepo;
+
+	@Autowired
+	private BranchDatabases branchDatabases;
 
 	/** The user's branches that are open, in list order. */
 	public List<BranchDto> accessibleBranches(Users user) {
@@ -82,11 +86,26 @@ public class BranchService {
 		if (branchRepo.existsById(code)) {
 			throw new ApiException("Branch code already in use: " + code, HttpStatus.CONFLICT);
 		}
+		// Its own database first (tables + account heads copied from the main
+		// database); the branch is only saved once that worked. The name is the
+		// one typed on Branch Master, or made from the branch name.
+		String database = BranchDatabases.safeName(
+				StringUtils.hasText(dto.getDatabaseName()) ? dto.getDatabaseName() : dto.getName());
+		checkDatabaseName(database, null);
+		try {
+			branchDatabases.provision(database, true);
+		} catch (Exception e) {
+			throw new ApiException("Could not create the database for branch " + code + ": " + e.getMessage(),
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
 		Branch branch = new Branch(code, dto.getName().trim(),
 				dto.getLocation() == null ? null : dto.getLocation().trim(),
 				dto.getSortOrder() != null ? dto.getSortOrder() : (int) branchRepo.count());
 		branch.setActive(true);
-		return BranchDto.of(branchRepo.save(branch));
+		branch.setDatabaseName(database);
+		Branch saved = branchRepo.save(branch);
+		branchDatabases.remember(code, database);
+		return BranchDto.of(saved);
 	}
 
 	/** Rename / relocate / reorder / open / close a branch. The code never changes. */
@@ -105,7 +124,42 @@ public class BranchService {
 		}
 		// A closed branch keeps its records; its users simply cannot open it.
 		branch.setActive(dto.isActive());
+
+		// Database renamed on Branch Master: move its tables to the new name.
+		if (StringUtils.hasText(dto.getDatabaseName())) {
+			String wanted = BranchDatabases.safeName(dto.getDatabaseName());
+			String current = branch.getDatabaseName();
+			if (!wanted.equalsIgnoreCase(current)) {
+				if (current == null || current.equalsIgnoreCase(branchDatabases.templateDatabase())) {
+					throw new ApiException("This branch uses the main database from the connection settings (DB_URL);"
+							+ " its name is changed there, not here", HttpStatus.BAD_REQUEST);
+				}
+				checkDatabaseName(wanted, branch.getCode());
+				try {
+					branchDatabases.rename(current, wanted);
+				} catch (Exception e) {
+					throw new ApiException("Could not rename database " + current + " to " + wanted + ": "
+							+ e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+				}
+				branch.setDatabaseName(wanted);
+				branchDatabases.remember(branch.getCode(), wanted);
+			}
+		}
 		return BranchDto.of(branchRepo.save(branch));
+	}
+
+	/** A branch database name must be free: not system / main / central, not another branch's, not in use. */
+	private void checkDatabaseName(String database, String ownBranchCode) {
+		boolean takenByBranch = branchRepo.findAll().stream()
+				.anyMatch(b -> !b.getCode().equals(ownBranchCode) && database.equalsIgnoreCase(b.getDatabaseName()));
+		if (takenByBranch) {
+			throw new ApiException("Database '" + database + "' already belongs to another branch",
+					HttpStatus.CONFLICT);
+		}
+		String reason = branchDatabases.unusableReason(database);
+		if (reason != null) {
+			throw new ApiException(reason, HttpStatus.CONFLICT);
+		}
 	}
 
 	public void requireBranch(String code) {

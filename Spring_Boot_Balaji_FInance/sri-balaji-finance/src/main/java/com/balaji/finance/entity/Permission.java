@@ -3,7 +3,7 @@ package com.balaji.finance.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "permissions")
+@Table(name = "permissions", catalog = "central")
 public class Permission {
 
 	@Id
