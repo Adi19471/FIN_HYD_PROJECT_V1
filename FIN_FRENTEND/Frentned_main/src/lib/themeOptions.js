@@ -94,6 +94,42 @@ export const TABLE_HEADER_OPTIONS = [
   { value: "plain", label: "Plain", bg: "#e2e8f0", bgDark: "#1e293b" },
 ];
 
+/**
+ * Pictures that can lie behind the menu (Settings > Colors > Menu picture).
+ * The files are in public/images/sidebar: temple photos cut to the menu's tall
+ * shape (with a small `thumb` for the picker), and artwork drawn as SVG.
+ * "custom" is a picture the user uploaded, kept in this browser only.
+ */
+export const SIDEBAR_IMAGES = [
+  { value: "none", label: "No picture" },
+  { value: "srivari", label: "Sri Venkateswara", src: "/images/sidebar/srivari.jpg", thumb: "/images/sidebar/srivari-thumb.jpg" },
+  { value: "kalyanam", label: "Srinivasa Kalyanam", src: "/images/sidebar/kalyanam.jpg", thumb: "/images/sidebar/kalyanam-thumb.jpg" },
+  { value: "utsavam", label: "Utsava Murthy", src: "/images/sidebar/utsavam.jpg", thumb: "/images/sidebar/utsavam-thumb.jpg" },
+  { value: "gopuram", label: "Ananda Nilayam", src: "/images/sidebar/gopuram.jpg", thumb: "/images/sidebar/gopuram-thumb.jpg" },
+  { value: "night-city", label: "Night city", src: "/images/sidebar/night-city.svg" },
+  { value: "dawn-hills", label: "Hills at dawn", src: "/images/sidebar/dawn-hills.svg" },
+  { value: "gold-silk", label: "Gold silk", src: "/images/sidebar/gold-silk.svg" },
+  { value: "aurora", label: "Aurora", src: "/images/sidebar/aurora.svg" },
+  { value: "custom", label: "Your picture" },
+];
+
+/** How dark the shade over a menu picture is: more picture, or easier reading. */
+export const SIDEBAR_IMAGE_SHADES = [
+  { value: "bright", label: "Bright" },
+  { value: "balanced", label: "Balanced" },
+  { value: "subtle", label: "Subtle" },
+];
+
+/** Largest photo the picker accepts; it is cut to the menu's shape and shrunk before it is kept. */
+export const MAX_SIDEBAR_PICTURE_BYTES = 15 * 1024 * 1024;
+export const SIDEBAR_PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+/** The address of the menu picture in force, or null for none. */
+export const sidebarPictureUrl = ({ sidebarImage, sidebarImageCustom }) => {
+  if (sidebarImage === "custom") return sidebarImageCustom || null;
+  return SIDEBAR_IMAGES.find((option) => option.value === sidebarImage)?.src || null;
+};
+
 /** The picture side of the sign-in page. */
 export const LOGIN_STYLES = [
   { value: "accent", label: "Accent" }, // the theme colour, as a gradient
@@ -119,6 +155,8 @@ export const SETTING_CHOICES = {
   textWeight: values(TEXT_WEIGHTS),
   navLayout: values(NAV_LAYOUTS),
   sidebarColor: values(SURFACE_OPTIONS),
+  sidebarImage: values(SIDEBAR_IMAGES),
+  sidebarImageShade: values(SIDEBAR_IMAGE_SHADES),
   navbarColor: values(SURFACE_OPTIONS),
   tableHeader: values(TABLE_HEADER_OPTIONS),
   loginStyle: values(LOGIN_STYLES),

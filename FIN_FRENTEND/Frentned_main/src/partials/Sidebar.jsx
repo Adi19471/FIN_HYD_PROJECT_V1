@@ -5,6 +5,7 @@ import { actionIcons } from "src/lib/icons";
 import ThemeToggle from "../components/ThemeToggle";
 import { useBranding, useThemeProvider } from "src/utils/ThemeContext";
 import { BREAKPOINTS } from "src/utils/breakpoints";
+import { SIDEBAR_IMAGES } from "src/lib/themeOptions";
 import { dashboardIcon as DashboardIcon } from "./SidebarConfig";
 import useNavGroups from "./useNavGroups";
 
@@ -13,6 +14,7 @@ import useNavGroups from "./useNavGroups";
 const CloseIcon = actionIcons.close;
 const ExpandIcon = actionIcons.expand;
 const CollapseToggleIcon = actionIcons.scrollRight;
+const PictureIcon = actionIcons.picture;
 import "./Sidebar.css";
 
 const tabletQuery = () => `(min-width: ${BREAKPOINTS.md}px) and (max-width: ${BREAKPOINTS.lg - 0.02}px)`;
@@ -134,6 +136,17 @@ function Sidebar({ sidebarOpen, setSidebarOpen }) {
     setExpandedByUser(!sidebarExpanded);
   }, [sidebarExpanded, setExpandedByUser]);
 
+  // The footer's picture button steps through the menu pictures, then back to
+  // none (Settings > Colors > Menu picture has them all side by side).
+  const pictureOrder = [
+    "none",
+    ...SIDEBAR_IMAGES.filter((option) => option.src).map((option) => option.value),
+    ...(settings.sidebarImageCustom ? ["custom"] : []),
+  ];
+  const nextPicture = pictureOrder[(pictureOrder.indexOf(settings.sidebarImage) + 1) % pictureOrder.length];
+  const nextPictureLabel = SIDEBAR_IMAGES.find((option) => option.value === nextPicture)?.label;
+  const handleNextPicture = () => updateThemeSetting("sidebarImage", nextPicture);
+
   return (
     <div className="admin-sidebar-wrap">
       <div className={`admin-sidebar-backdrop ${sidebarOpen ? "is-open" : ""}`} aria-hidden="true" />
@@ -214,7 +227,18 @@ function Sidebar({ sidebarOpen, setSidebarOpen }) {
         </nav>
 
         <div className="admin-sidebar-footer">
-          <ThemeToggle />
+          <div className="admin-sidebar-footer-tools">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={handleNextPicture}
+              className="admin-sidebar-picture"
+              title={`Menu picture: ${nextPictureLabel}`}
+              aria-label={`Change the menu picture to ${nextPictureLabel}`}
+            >
+              <PictureIcon />
+            </button>
+          </div>
           <button
             type="button"
             onClick={handleSidebarExpand}

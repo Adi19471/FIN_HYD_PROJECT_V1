@@ -37,6 +37,8 @@ import {
   SettingsOutlined,
   VisibilityOffRounded,
   VisibilityRounded,
+  WallpaperRounded,
+  AddPhotoAlternateRounded,
   ZoomInRounded,
   ZoomOutRounded,
   // file formats
@@ -125,6 +127,9 @@ export const actionIcons = {
   more: MoreVertRounded,
   menu: MenuRounded,
   logout: LogoutRounded,
+
+  picture: WallpaperRounded,
+  addPicture: AddPhotoAlternateRounded,
 };
 
 /**

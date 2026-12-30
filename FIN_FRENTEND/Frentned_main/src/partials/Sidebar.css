@@ -326,6 +326,113 @@
   background: var(--sidebar-tile);
 }
 
+/* ------------------------------------------------------------------
+   Menu picture (Settings > Colors > Menu picture, or the picture button in
+   the footer). ThemeProvider sets data-sidebar-image and --sidebar-image on
+   the root. The picture lies under a dark shade, deepest behind the name and
+   the footer, so the menu reads in light ink whatever Light / Dark or the menu
+   colour say. data-sidebar-shade sets how deep the shade is.
+   ------------------------------------------------------------------ */
+:root[data-sidebar-shade="bright"] {
+  --sidebar-shade: 0.42;
+}
+
+:root[data-sidebar-shade="balanced"] {
+  --sidebar-shade: 0.6;
+}
+
+:root[data-sidebar-shade="subtle"] {
+  --sidebar-shade: 0.76;
+}
+
+:root[data-sidebar-image]:not([data-sidebar-image="none"]) .admin-sidebar {
+  --sidebar-fg: #f8fafc;
+  --sidebar-muted: rgba(226, 232, 240, 0.82);
+  --sidebar-border: rgba(255, 255, 255, 0.14);
+  --sidebar-tile: rgba(255, 255, 255, 0.14);
+  --sidebar-accent: #ffffff;
+  --sidebar-on-accent: #0f172a;
+  --sidebar-accent-soft: rgba(255, 255, 255, 0.18);
+  --sidebar-danger: #fecaca;
+  background-color: #0b1020;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(6, 10, 24, calc(var(--sidebar-shade, 0.6) + 0.2)) 0,
+      rgba(6, 10, 24, var(--sidebar-shade, 0.6)) 120px,
+      rgba(6, 10, 24, calc(var(--sidebar-shade, 0.6) - 0.06)) 65%,
+      rgba(6, 10, 24, calc(var(--sidebar-shade, 0.6) + 0.18)) 100%
+    ),
+    var(--sidebar-image);
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-sidebar-image]:not([data-sidebar-image="none"]) .admin-sidebar :is(
+  .admin-sidebar-brand-text,
+  .admin-sidebar-section-label,
+  .admin-sidebar-link,
+  .admin-sidebar-group-button,
+  .admin-sidebar-sublink
+) {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* hover and the open page are frosted glass over the picture */
+:root[data-sidebar-image]:not([data-sidebar-image="none"]) .admin-sidebar :is(
+  .admin-sidebar-link:hover,
+  .admin-sidebar-group-button:hover,
+  .admin-sidebar-sublink:hover,
+  .admin-sidebar-link.is-active,
+  .admin-sidebar-sublink.is-active
+) {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+:root[data-sidebar-image]:not([data-sidebar-image="none"]) .admin-sidebar :is(.admin-sidebar-link.is-active, .admin-sidebar-sublink.is-active) {
+  box-shadow: inset 3px 0 0 var(--brand-primary, #f59e0b);
+}
+
+:root[data-sidebar-image]:not([data-sidebar-image="none"]) .admin-sidebar-footer label[for="light-switch"] svg {
+  color: var(--sidebar-muted);
+}
+
+:root[data-sidebar-image]:not([data-sidebar-image="none"]) .admin-sidebar-footer label[for="light-switch"]:hover {
+  background: var(--sidebar-tile);
+}
+
+.admin-sidebar-footer-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* the footer button that moves to the next menu picture */
+.admin-sidebar-picture {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  color: var(--sidebar-muted, var(--text-muted));
+  background: transparent;
+  cursor: pointer;
+}
+
+.admin-sidebar-picture:hover {
+  color: var(--sidebar-fg, var(--text-strong));
+  background: var(--sidebar-tile, color-mix(in srgb, var(--text-strong) 6%, transparent));
+}
+
+.admin-sidebar-picture svg {
+  width: 18px;
+  height: 18px;
+}
+
 @media (min-width: 768px) {
   .admin-sidebar {
     position: static;
@@ -342,7 +449,8 @@
   .admin-sidebar.is-collapsed .admin-sidebar-link span,
   .admin-sidebar.is-collapsed .admin-sidebar-group-button span,
   .admin-sidebar.is-collapsed .admin-sidebar-chevron,
-  .admin-sidebar.is-collapsed .admin-sidebar-subnav {
+  .admin-sidebar.is-collapsed .admin-sidebar-subnav,
+  .admin-sidebar.is-collapsed .admin-sidebar-picture {
     display: none;
   }
 

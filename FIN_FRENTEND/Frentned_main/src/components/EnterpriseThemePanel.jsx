@@ -18,8 +18,12 @@ import {
   LOGIN_STYLES,
   LOGO_TYPES,
   MAX_LOGO_BYTES,
+  MAX_SIDEBAR_PICTURE_BYTES,
   NAV_LAYOUTS,
   QUICK_ACCENTS,
+  SIDEBAR_IMAGES,
+  SIDEBAR_IMAGE_SHADES,
+  SIDEBAR_PICTURE_TYPES,
   SURFACE_OPTIONS,
   TABLE_HEADER_OPTIONS,
   TEXT_WEIGHTS,
@@ -30,6 +34,44 @@ import { COMPANY_ADDRESS, COMPANY_APP_NAME } from "src/lib/company";
 import "./EnterpriseThemePanel.css";
 
 const CloseIcon = actionIcons.close;
+const AddPictureIcon = actionIcons.addPicture;
+
+/**
+ * A photo the user picked for the menu, made ready to keep in this browser:
+ * cut to the menu's tall shape the way the menu shows it (centred across, from
+ * the top down) and shrunk to 560 px wide, as a JPEG data URL.
+ */
+const MENU_PICTURE_WIDTH = 560;
+const MENU_PICTURE_HEIGHT = 1200;
+const shrinkMenuPicture = (file) =>
+  new Promise((resolve, reject) => {
+    const address = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(address);
+      const shape = MENU_PICTURE_WIDTH / MENU_PICTURE_HEIGHT;
+      let width = image.naturalWidth;
+      let height = image.naturalHeight;
+      let left = 0;
+      if (width / height > shape) {
+        width = Math.round(height * shape);
+        left = Math.round((image.naturalWidth - width) / 2);
+      } else {
+        height = Math.round(width / shape);
+      }
+      const scale = Math.min(1, MENU_PICTURE_WIDTH / width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      canvas.getContext("2d").drawImage(image, left, 0, width, height, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(address);
+      reject(new Error("unreadable"));
+    };
+    image.src = address;
+  });
 
 const TABS = ["Theme", "Layout", "Colors", "Branding"];
 
@@ -226,6 +268,7 @@ export default function EnterpriseThemePanel({ open, onClose }) {
   const branding = useBranding();
   const [tab, setTab] = useState(0);
   const logoInput = useRef(null);
+  const pictureInput = useRef(null);
   const body = useRef(null);
 
   // Each tab starts at its top, not wherever the last one was scrolled to.
@@ -244,7 +287,33 @@ export default function EnterpriseThemePanel({ open, onClose }) {
     settings.mode === preset.mode &&
     settings.colorTheme === preset.colorTheme &&
     settings.sidebarColor === preset.sidebarColor &&
+    settings.sidebarImage === "none" &&
     settings.navbarColor === preset.navbarColor;
+
+  // A menu picture covers the menu colour, so choosing a colour (or a preset,
+  // or Integrate) takes the picture away - otherwise the click would show nothing.
+  const setMenuColor = (value) => applyThemeSettings({ sidebarColor: value, sidebarImage: "none" });
+
+  const handlePictureFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!SIDEBAR_PICTURE_TYPES.includes(file.type)) {
+      warningToast("Use a PNG, JPG or WEBP photo for the menu picture.");
+      return;
+    }
+    if (file.size > MAX_SIDEBAR_PICTURE_BYTES) {
+      warningToast(`That photo is too large. It can be up to ${Math.round(MAX_SIDEBAR_PICTURE_BYTES / 1024 / 1024)} MB.`);
+      return;
+    }
+    try {
+      const picture = await shrinkMenuPicture(file);
+      applyThemeSettings({ sidebarImageCustom: picture, sidebarImage: "custom" });
+    } catch {
+      warningToast("That photo could not be read. Try another file.");
+    }
+  };
 
   // A preset or a named colour should win outright, so both drop a custom accent.
   const applyPreset = (preset) =>
@@ -252,6 +321,7 @@ export default function EnterpriseThemePanel({ open, onClose }) {
       mode: preset.mode,
       colorTheme: preset.colorTheme,
       sidebarColor: preset.sidebarColor,
+      sidebarImage: "none",
       navbarColor: preset.navbarColor,
       customAccent: null,
     });
@@ -396,7 +466,7 @@ export default function EnterpriseThemePanel({ open, onClose }) {
                   type="button"
                   className={`tp-nav-color ${menuIntegrated ? "is-active" : ""}`}
                   aria-pressed={menuIntegrated}
-                  onClick={() => updateThemeSetting("sidebarColor", "integrate")}
+                  onClick={() => setMenuColor("integrate")}
                 >
                   <span className="tp-nav-color-icon" aria-hidden="true" />
                   Integrate
@@ -515,7 +585,69 @@ export default function EnterpriseThemePanel({ open, onClose }) {
         {tab === 2 && (
           <>
             <Section title="Menu" hint={SURFACE_OPTIONS.find((option) => option.value === settings.sidebarColor)?.label}>
-              <Swatches label="Menu colour" options={SURFACE_OPTIONS} value={settings.sidebarColor} onChange={set("sidebarColor")} />
+              <Swatches label="Menu colour" options={SURFACE_OPTIONS} value={settings.sidebarColor} onChange={setMenuColor} />
+            </Section>
+
+            <Section title="Menu picture" hint={SIDEBAR_IMAGES.find((option) => option.value === settings.sidebarImage)?.label}>
+              <div className="tp-pictures" role="group" aria-label="Menu picture">
+                {SIDEBAR_IMAGES.filter((option) => option.value !== "custom" || settings.sidebarImageCustom).map((option) => {
+                  const active = settings.sidebarImage === option.value;
+                  const picture = option.value === "custom" ? settings.sidebarImageCustom : option.thumb || option.src;
+                  return (
+                    <Tooltip key={option.value} title={option.label} arrow>
+                      <button
+                        type="button"
+                        className={`tp-picture ${picture ? "" : "tp-picture-none"} ${active ? "is-active" : ""}`}
+                        style={picture ? { backgroundImage: `url("${picture}")` } : undefined}
+                        aria-label={option.label}
+                        aria-pressed={active}
+                        onClick={() => updateThemeSetting("sidebarImage", option.value)}
+                      >
+                        {!picture && <span>None</span>}
+                        {active && <CheckRounded className="tp-picture-check" />}
+                      </button>
+                    </Tooltip>
+                  );
+                })}
+                <Tooltip title="Use your own photo" arrow>
+                  <button
+                    type="button"
+                    className="tp-picture tp-picture-upload"
+                    aria-label="Upload your own photo for the menu"
+                    onClick={() => pictureInput.current?.click()}
+                  >
+                    <AddPictureIcon />
+                  </button>
+                </Tooltip>
+              </div>
+              <input ref={pictureInput} type="file" accept={SIDEBAR_PICTURE_TYPES.join(",")} hidden onChange={handlePictureFile} />
+
+              {settings.sidebarImage !== "none" && (
+                <>
+                  <SubHead>Shade over the picture</SubHead>
+                  <Segmented
+                    label="Shade over the picture"
+                    options={SIDEBAR_IMAGE_SHADES}
+                    value={settings.sidebarImageShade}
+                    onChange={set("sidebarImageShade")}
+                  />
+                </>
+              )}
+              {settings.sidebarImageCustom && (
+                <Button
+                  size="small"
+                  variant="text"
+                  className="tp-picture-remove"
+                  onClick={() => applyThemeSettings({ sidebarImageCustom: "", sidebarImage: settings.sidebarImage === "custom" ? "none" : settings.sidebarImage })}
+                >
+                  Remove your photo
+                </Button>
+              )}
+              <p className="tp-note">
+                A picture replaces the menu colour. Bright shows more of the picture, Subtle makes the menu easier to
+                read. The picture button at the foot of the menu steps through them too. Your own photo is kept in this
+                browser only.
+              </p>
             </Section>
 
             <Section title="Top bar" hint={SURFACE_OPTIONS.find((option) => option.value === settings.navbarColor)?.label}>

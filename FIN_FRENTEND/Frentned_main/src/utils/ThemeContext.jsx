@@ -20,7 +20,16 @@ import {
   publishTableHeadTokens,
   publishThemeTokens,
 } from "src/lib/themeTokens";
-import { COLOR_THEMES, SETTING_CHOICES, SURFACE_OPTIONS, TABLE_HEADER_OPTIONS, TEXT_WEIGHT_LEVELS, fontStack, isHexColor } from "src/lib/themeOptions";
+import {
+  COLOR_THEMES,
+  SETTING_CHOICES,
+  SURFACE_OPTIONS,
+  TABLE_HEADER_OPTIONS,
+  TEXT_WEIGHT_LEVELS,
+  fontStack,
+  isHexColor,
+  sidebarPictureUrl,
+} from "src/lib/themeOptions";
 import { COMPANY_ADDRESS, COMPANY_APP_NAME, COMPANY_LOGO } from "src/lib/company";
 
 const ThemeContext = createContext({
@@ -60,6 +69,12 @@ const defaultSettings = {
   // band and the sign-in picture are painted in (src/lib/themeOptions.js).
   navLayout: "static",
   sidebarColor: "integrate",
+  // Settings > Colors > Menu picture: a photo or artwork behind the menu
+  // (SIDEBAR_IMAGES), the depth of the shade over it, and the picture the
+  // user uploaded for "custom" (a JPEG data URL, kept in this browser).
+  sidebarImage: "none",
+  sidebarImageShade: "balanced",
+  sidebarImageCustom: "",
   navbarColor: "default",
   tableHeader: "softblue",
   loginStyle: "accent",
@@ -94,6 +109,10 @@ const sanitizeSettings = (settings) => {
   ["brandName", "brandTagline", "brandLogo"].forEach((key) => {
     if (typeof clean[key] !== "string") clean[key] = "";
   });
+  if (typeof clean.sidebarImageCustom !== "string" || !clean.sidebarImageCustom.startsWith("data:image/")) {
+    clean.sidebarImageCustom = "";
+  }
+  if (clean.sidebarImage === "custom" && !clean.sidebarImageCustom) clean.sidebarImage = "none";
   return clean;
 };
 
@@ -258,6 +277,14 @@ export default function ThemeProvider({ children }) {
     }
     document.documentElement.dataset.navLayout = settings.navLayout;
     document.documentElement.dataset.sidebarColor = settings.sidebarColor;
+    // A menu picture covers the menu colour; Sidebar.css draws it from these.
+    {
+      const picture = sidebarPictureUrl(settings);
+      document.documentElement.dataset.sidebarImage = picture ? settings.sidebarImage : "none";
+      document.documentElement.dataset.sidebarShade = settings.sidebarImageShade;
+      if (picture) document.documentElement.style.setProperty("--sidebar-image", `url("${picture}")`);
+      else document.documentElement.style.removeProperty("--sidebar-image");
+    }
     document.documentElement.dataset.navbarColor = settings.navbarColor;
     document.documentElement.dataset.loginStyle = settings.loginStyle;
     document.documentElement.dataset.density = settings.density;
@@ -285,6 +312,9 @@ export default function ThemeProvider({ children }) {
     settings.customAccent,
     settings.navLayout,
     settings.sidebarColor,
+    settings.sidebarImage,
+    settings.sidebarImageShade,
+    settings.sidebarImageCustom,
     settings.navbarColor,
     settings.tableHeader,
     settings.loginStyle,

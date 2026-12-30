@@ -2,9 +2,10 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import path from "path";
-import os from "os";
 
-const viteCacheDir = path.join(os.tmpdir(), "vite-cache");
+// Kept in the project: Windows cleans old files out of its Temp folder, which left
+// this cache half empty and every page failing with "504 (Outdated Optimize Dep)".
+const viteCacheDir = path.resolve(__dirname, "node_modules/.vite");
 
 export default defineConfig({
   base: "/",
